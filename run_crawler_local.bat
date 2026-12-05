@@ -29,4 +29,4 @@ echo Checking which sites are reachable from this computer...
 python -m scripts.check_sites
 echo.
 echo Starting the crawler (Ctrl+C to stop). Results appear in Admin ^> Data sources.
-python -m scripts.crawl --loop --every 6
+python -m scripts.crawl --loop --every 6 --max-pages 6000 --workers 3

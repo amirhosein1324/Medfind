@@ -223,3 +223,21 @@ def test_old_and_sold_out_products_are_hidden(client):
         db.close()
     items = [o for g in client.get("/api/web/search", params={"q": "زینک"}).json()["groups"] for o in g["offers"]]
     assert [o["url"] for o in items] == ["https://hide.example/p/0"]
+
+
+def test_sold_out_product_returns_when_restocked(client):
+    from decimal import Decimal
+    from app.ingest.crawler import upsert_product
+    def put(av):
+        db = TestingSessionLocal()
+        try:
+            upsert_product(db, "https://back.example/p/1", "back.example",
+                           {"title": "قرص منیزیم 250 میلی گرم", "price": Decimal("1000"), "currency": "IRR",
+                            "availability": av, "image_url": None})
+            db.commit()
+        finally:
+            db.close()
+    put("out_of_stock")
+    assert client.get("/api/web/search", params={"q": "منیزیم"}).json()["groups"] == []
+    put("available")   # the crawler visits the same URL again and the shop now says it is in stock
+    assert len(client.get("/api/web/search", params={"q": "منیزیم"}).json()["groups"]) == 1
